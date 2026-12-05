@@ -1,3 +1,8 @@
+data "aws_caller_identity" "current" {}
+locals {
+  account_id               = data.aws_caller_identity.current.account_id
+  permissions_boundary_arn = "arn:aws:iam::${local.account_id}:policy/boundaries/k8s_lab_eks_boundary"
+}
 resource "aws_eks_cluster" "main" {
   name = "k8s-lab-cluster"
 
@@ -17,25 +22,25 @@ resource "aws_eks_cluster" "main" {
     aws_iam_role_policy_attachment.cluster_AmazonEKSClusterPolicy,
   ]
 }
-data "aws_caller_identity" "current" {}
 
 resource "aws_iam_role" "cluster" {
-  name = "eks-cluster-k8s-lab"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = [
-          "sts:AssumeRole",
-          "sts:TagSession"
-        ]
-        Effect = "Allow"
-        Principal = {
-          Service = "eks.amazonaws.com"
-        }
-      },
+  name                 = "eks-cluster-k8s-lab"
+  path                 = "/k8s-lab/eks/"
+  permissions_boundary = local.permissions_boundary_arn
+
+  assume_role_policy = data.aws_iam_policy_document.cluster.json
+}
+data "aws_iam_policy_document" "cluster" {
+  statement {
+    actions = [
+      "sts:AssumeRole",
+      "sts:TagSession"
     ]
-  })
+    principals {
+      type        = "Service"
+      identifiers = ["eks.amazonaws.com"]
+    }
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "cluster_AmazonEKSClusterPolicy" {
@@ -68,22 +73,24 @@ resource "aws_eks_node_group" "workers" {
 }
 
 resource "aws_iam_role" "worker_nodes" {
-  name = "eks-worker_nodes-k8s-lab"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = [
-          "sts:AssumeRole",
-          "sts:TagSession"
-        ]
-        Effect = "Allow"
-        Principal = {
-          Service = "ec2.amazonaws.com"
-        }
-      },
+  name                 = "eks-worker_nodes-k8s-lab"
+  path                 = "/k8s-lab/eks/"
+  assume_role_policy   = data.aws_iam_policy_document.worker_nodes.json
+  permissions_boundary = local.permissions_boundary_arn
+}
+
+data "aws_iam_policy_document" "worker_nodes" {
+  statement {
+    actions = [
+      "sts:AssumeRole",
+      "sts:TagSession"
     ]
-  })
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+
 }
 
 resource "aws_iam_role_policy_attachment" "worker_nodes_AmazonEKSWorkerNodePolicy" {
@@ -100,7 +107,9 @@ resource "aws_iam_role_policy_attachment" "worker_nodes_AmazonEC2ContainerRegist
 }
 
 resource "aws_iam_role" "admin_role" {
-  name = "k8s_admin_role"
+  name                 = "k8s_admin_role"
+  path                 = "/k8s-lab/eks/"
+  permissions_boundary = local.permissions_boundary_arn
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

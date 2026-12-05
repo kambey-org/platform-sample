@@ -141,3 +141,37 @@ resource "aws_iam_role_policy" "state_readonly" {
   role   = aws_iam_role.pull_request.id
   policy = data.aws_iam_policy_document.state_readonly.json
 }
+
+data "aws_iam_policy_document" "k8s_lab_eks_boundary" {
+  statement {
+    effect = "Deny"
+    actions = [
+      "iam:CreateRole",
+      "iam:PutRolePolicy",
+      "iam:AttachRolePolicy",
+      "iam:PutRolePermissionsBoundary",
+      "iam:CreatePolicyVersion",
+      "iam:UpdateAssumeRolePolicy",
+      "iam:CreateUser",
+      "iam:CreateAccessKey",
+      "iam:PassRole",
+      "organizations:*",
+    ]
+    resources = ["*"]
+
+  }
+  statement {
+    effect    = "Allow"
+    actions   = ["*"]
+    resources = ["*"]
+
+  }
+
+}
+
+resource "aws_iam_policy" "k8s_lab_eks_boundary" {
+  name        = "k8s_lab_eks_boundary"
+  description = "Permission boundary for k8s_lab_eks roles"
+  path        = "/boundaries/"
+  policy      = data.aws_iam_policy_document.k8s_lab_eks_boundary.json
+}

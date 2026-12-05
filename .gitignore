@@ -1,4 +1,3 @@
-terraform/.terraform.lock.hcl
 **/hosts.snippet
 packer/output/
 **/.terraform
@@ -8,3 +7,4 @@ packer/output/
 **/vpc-plan
 **/plan.json
 **/registry.opentofu.org
+**/.pike/**

@@ -19,6 +19,7 @@ data "aws_iam_policy_document" "vpc_tofu_apply" {
       "ec2:CreateInternetGateway",
       "ec2:CreateNatGateway",
       "ec2:CreateRouteTable",
+      "ec2:CreateRoute",
       "ec2:CreateSubnet",
       "ec2:CreateTags",
       "ec2:CreateVPC",
@@ -39,6 +40,7 @@ data "aws_iam_policy_document" "vpc_tofu_apply" {
       "ec2:DescribeNetworkInterfaces",
       "ec2:DescribePrefixLists",
       "ec2:DescribeRouteTables",
+      "ec2:DescribeAddressesAttribute",
       "ec2:DescribeSecurityGroups",
       "ec2:DescribeSubnets",
       "ec2:DescribeVpcAttribute",
@@ -106,6 +108,7 @@ data "aws_iam_policy_document" "vpc_tofu_plan" {
   }
   statement {
     actions = [
+      "s3:GetObject",
       "s3:DeleteObject",
       "s3:PutObject"
     ]

@@ -1,0 +1,67 @@
+name: tofu stack destroy aws infra
+
+on:
+  workflow_call:             
+    inputs:
+      stack:                
+        type: string
+        required: true
+      plan_role_var:        
+        type: string
+        required: true
+      destroy_role_var:
+        type: string
+        required: true
+
+jobs:
+  plan:                   
+    runs-on: ubuntu-latest
+    environment: dev
+    concurrency:
+      group: ${{ inputs.stack }}-destroy-plan
+      cancel-in-progress: true
+    steps:
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          version: 1.13.10
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4    
+        with:
+          role-to-assume: ${{ vars[inputs.plan_role_var] }}        
+          aws-region: eu-central-1
+          audience: sts.amazonaws.com
+      - run: tofu init -input=false
+        working-directory: terraform/aws/stacks/${{ inputs.stack }}
+      - run: tofu plan -destroy -out=${{ inputs.stack }}-destroy-plan -input=false  -lock-timeout=5m
+        working-directory: terraform/aws/stacks/${{ inputs.stack }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.stack }}-destroy-plan
+          path: terraform/aws/stacks/${{ inputs.stack }}/${{ inputs.stack }}-destroy-plan
+          retention-days: 1
+
+  destroy:
+    needs: [plan]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ inputs.stack }}-apply
+      cancel-in-progress: false
+    environment: prod
+    steps:
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          version: 1.13.10
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4    
+        with:
+          role-to-assume: ${{ vars[inputs.destroy_role_var] }}         
+          aws-region: eu-central-1
+          audience: sts.amazonaws.com
+      - run: tofu init -input=false
+        working-directory: terraform/aws/stacks/${{ inputs.stack }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.stack }}-destroy-plan
+          path: terraform/aws/stacks/${{ inputs.stack }}
+      - run: tofu apply ${{ inputs.stack }}-destroy-plan -input=false
+        working-directory: terraform/aws/stacks/${{ inputs.stack }}

@@ -38,30 +38,39 @@ data "aws_iam_policy_document" "eks_tofu_apply" {
       "eks:CreateAccessEntry",
       "eks:CreateCluster",
       "eks:CreateNodegroup",
+      "eks:CreateAddon",
+      "eks:CreatePodIdentityAssociation",
       "eks:DeleteAccessEntry",
       "eks:DeleteCluster",
       "eks:DeleteNodegroup",
+      "eks:DeleteAddon",
+      "eks:DeletePodIdentityAssociation",
       "eks:DescribeAccessEntry",
       "eks:DescribeCluster",
       "eks:DescribeNodegroup",
       "eks:DescribeUpdate",
+      "eks:DescribeAddon",
+      "eks:DescribeAddonVersions",
+      "eks:DescribePodIdentityAssociation",
       "eks:DisassociateAccessPolicy",
       "eks:ListAssociatedAccessPolicies",
       "eks:ListTagsForResource",
       "eks:ListUpdates",
+      "eks:ListAddons",
       "eks:TagResource",
       "eks:UntagResource",
       "eks:UpdateAccessEntry",
       "eks:UpdateClusterConfig",
       "eks:UpdateNodegroupConfig",
       "eks:UpdateNodegroupVersion",
-      "eks:UpdateClusterVersion"
+      "eks:UpdateClusterVersion",
+      "eks:UpdateAddon",
+      "eks:UpdatePodIdentityAssociation"
     ]
     resources = ["*"]
   }
   statement {
     actions = [
-      "iam:CreateServiceLinkedRole",
       "iam:DeleteRole",
       "iam:GetRole",
       "iam:GetRolePolicy",
@@ -78,6 +87,30 @@ data "aws_iam_policy_document" "eks_tofu_apply" {
   }
   statement {
     actions = [
+      "iam:GetRole",
+    ]
+    resources = [
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/eks-nodegroup.amazonaws.com/*",
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/eks.amazonaws.com/*"
+    ]
+  }
+  statement {
+    actions = [
+      "iam:CreateServiceLinkedRole",
+    ]
+    resources = [
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/eks-nodegroup.amazonaws.com/*",
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/eks.amazonaws.com/*"
+    ]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:AWSServiceName"
+      values   = ["eks-nodegroup.amazonaws.com", "eks.amazonaws.com"]
+    }
+
+  }
+  statement {
+    actions = [
       "iam:PassRole"
     ]
     resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/k8s-lab/eks/*"]
@@ -85,7 +118,7 @@ data "aws_iam_policy_document" "eks_tofu_apply" {
     condition {
       test     = "StringEquals"
       variable = "iam:PassedToService"
-      values   = ["eks.amazonaws.com", "ec2.amazonaws.com"]
+      values   = ["eks.amazonaws.com", "ec2.amazonaws.com", "pods.eks.amazonaws.com"]
     }
   }
   statement {
@@ -102,7 +135,8 @@ data "aws_iam_policy_document" "eks_tofu_apply" {
         "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
         "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
         "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
-        "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly"
+        "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly",
+        "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
       ]
     }
     condition {
@@ -187,6 +221,9 @@ data "aws_iam_policy_document" "eks_tofu_plan" {
       "eks:DescribeCluster",
       "eks:DescribeNodegroup",
       "eks:DescribeUpdate",
+      "eks:DescribeAddonVersions",
+      "eks:DescribeAddon",
+      "eks:DescribePodIdentityAssociation",
       "eks:ListAssociatedAccessPolicies",
       "eks:ListTagsForResource",
       "eks:ListUpdates",

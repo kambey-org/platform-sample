@@ -15,4 +15,5 @@ module "eks_k8s" {
   workers_max_size       = var.workers_max_size
   workers_min_size       = var.workers_min_size
   workers_instance_types = var.workers_instance_types
+  k8s_addons             = var.k8s_addons
 }

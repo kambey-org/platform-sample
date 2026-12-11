@@ -1,5 +1,13 @@
 data "aws_caller_identity" "current" {}
 locals {
+  flatten_pod_identity = flatten([
+    for name, addon in var.k8s_addons : [
+      for arn in addon.pod_identity.policy_arns : {
+        addon_name = name
+        policy_arn = arn
+      }
+    ] if addon.pod_identity != null
+  ])
   account_id               = data.aws_caller_identity.current.account_id
   permissions_boundary_arn = "arn:aws:iam::${local.account_id}:policy/boundaries/k8s_lab_eks_boundary"
 }
@@ -69,6 +77,7 @@ resource "aws_eks_node_group" "workers" {
     aws_iam_role_policy_attachment.worker_nodes_AmazonEKSWorkerNodePolicy,
     aws_iam_role_policy_attachment.worker_nodes_AmazonEKS_CNI_Policy,
     aws_iam_role_policy_attachment.worker_nodes_AmazonEC2ContainerRegistryPullOnly,
+    aws_eks_addon.addons_pre_node_init
   ]
 }
 
@@ -159,4 +168,67 @@ resource "aws_iam_role_policy" "admin_describe_cluster" {
       },
     ]
   })
+}
+
+resource "aws_eks_addon" "addons_post_node_init" {
+  depends_on = [
+    aws_eks_node_group.workers
+  ]
+  for_each                    = { for key, val in var.k8s_addons : key => val if val.post_node_init }
+  cluster_name                = aws_eks_cluster.main.name
+  addon_name                  = each.key
+  addon_version               = each.value.addon_version
+  resolve_conflicts_on_update = each.value.resolve_conflicts_on_update
+  resolve_conflicts_on_create = each.value.resolve_conflicts_on_create
+  dynamic "pod_identity_association" {
+    for_each = each.value.pod_identity != null ? [each.value.pod_identity] : []
+    content {
+      service_account = pod_identity_association.value.service_account
+      role_arn        = aws_iam_role.addon_roles[each.key].arn
+    }
+  }
+}
+resource "aws_eks_addon" "addons_pre_node_init" {
+
+  for_each                    = { for key, val in var.k8s_addons : key => val if !val.post_node_init }
+  cluster_name                = aws_eks_cluster.main.name
+  addon_name                  = each.key
+  addon_version               = each.value.addon_version
+  resolve_conflicts_on_update = each.value.resolve_conflicts_on_update
+  resolve_conflicts_on_create = each.value.resolve_conflicts_on_create
+  dynamic "pod_identity_association" {
+    for_each = each.value.pod_identity != null ? [each.value.pod_identity] : []
+    content {
+      service_account = pod_identity_association.value.service_account
+      role_arn        = aws_iam_role.addon_roles[each.key].arn
+    }
+  }
+}
+
+resource "aws_iam_role" "addon_roles" {
+  for_each             = { for key, val in var.k8s_addons : key => val if val.pod_identity != null }
+  assume_role_policy   = data.aws_iam_policy_document.pod_identity_assume_role.json
+  name                 = "k8s-lab-addon-role-${each.key}"
+  path                 = "/k8s-lab/eks/"
+  permissions_boundary = local.permissions_boundary_arn
+}
+
+resource "aws_iam_role_policy_attachment" "addon_roles" {
+  for_each   = { for i in local.flatten_pod_identity : "${i.addon_name}-${basename(i.policy_arn)}" => i }
+  policy_arn = each.value.policy_arn
+  role       = aws_iam_role.addon_roles[each.value.addon_name].name
+}
+
+data "aws_iam_policy_document" "pod_identity_assume_role" {
+  statement {
+    actions = [
+      "sts:AssumeRole",
+      "sts:TagSession"
+    ]
+    principals {
+      type        = "Service"
+      identifiers = ["pods.eks.amazonaws.com"]
+    }
+  }
+
 }

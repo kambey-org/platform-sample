@@ -17,6 +17,11 @@ on:
         ".github/workflows/aws-infra.yml",
         ".github/workflows/_tofu-stack-aws.yaml"
       ]
+  workflow_dispatch:
+    inputs:
+      vpc: { type: boolean, default: false, description: "Set to true to deploy the VPC" }
+      eks: { type: boolean, default: false, description: "Set to true to deploy the EKS cluster" }
+
 permissions:
   id-token: write
   contents: read
@@ -48,7 +53,7 @@ jobs:
   vpc:
     uses: ./.github/workflows/_tofu-stack-aws.yaml 
     needs: changes
-    if: ${{ needs.changes.outputs.vpc == 'true' }}
+    if: ${{ needs.changes.outputs.vpc == 'true' || inputs.vpc }}
     with:
       stack: vpc
       plan_role_var: VPC_TOFU_PLAN_ARN  
@@ -56,7 +61,7 @@ jobs:
 
   eks:
     needs: [changes, vpc]
-    if: ${{ needs.changes.outputs.eks == 'true' && !failure() && !cancelled()}}             
+    if: ${{ (needs.changes.outputs.eks == 'true' || inputs.eks) && !failure() && !cancelled()}}             
     uses: ./.github/workflows/_tofu-stack-aws.yaml 
     with:
       stack: eks

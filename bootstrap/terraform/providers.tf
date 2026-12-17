@@ -5,4 +5,4 @@ terraform {
   }
 }
 
-provider "aws" { region = "eu-central-1" }
+provider "aws" { region = "eu-north-1" }

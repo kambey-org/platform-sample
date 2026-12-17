@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "state" {
-  bucket = "kamey-org-platform-sample-state"
+  bucket = "kamey-org-platform-state"
   lifecycle { prevent_destroy = true }
 }
 

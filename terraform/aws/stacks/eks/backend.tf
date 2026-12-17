@@ -1,8 +1,8 @@
 terraform {
   backend "s3" {
-    bucket       = "kamey-org-platform-sample-state"
+    bucket       = "kamey-org-platform-state"
     key          = "k8s-lab/aws/eks/terraform.tfstate"
-    region       = "eu-central-1"
+    region       = "eu-north-1"
     encrypt      = true
     use_lockfile = true
   }

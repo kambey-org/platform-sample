@@ -8,7 +8,7 @@ terraform {
 }
 
 provider "aws" {
-  region = "eu-central-1"
+  region = "eu-north-1"
   default_tags {
     tags = {
       Name       = "k8s-labna"

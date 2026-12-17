@@ -2,9 +2,9 @@ data "terraform_remote_state" "vpcs" {
   backend = "s3"
 
   config = {
-    bucket = "kamey-org-platform-sample-state"
+    bucket = "kamey-org-platform-state"
     key    = "k8s-lab/aws/vpc/terraform.tfstate"
-    region = "eu-central-1"
+    region = "eu-north-1"
   }
 }
 

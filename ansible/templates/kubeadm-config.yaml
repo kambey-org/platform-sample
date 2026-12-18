@@ -7,3 +7,7 @@ apiVersion: kubelet.config.k8s.io/v1beta1
 kind: KubeletConfiguration
 rotateCertificates: true
 serverTLSBootstrap: true
+apiServer:
+  extraArgs:
+   - service-account-issuer: https://kamey-org-lab-identity.s3.eu-north-1.amazonaws.com/oidc
+   - service-account-jwks-uri: /openid/v1/jwks

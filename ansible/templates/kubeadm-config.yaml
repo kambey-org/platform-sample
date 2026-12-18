@@ -2,12 +2,14 @@ apiVersion: kubeadm.k8s.io/v1beta4
 kind: ClusterConfiguration
 networking:
   podSubnet: 10.48.0.0/16
+apiServer:
+  extraArgs:
+   - name: service-account-issuer
+     value: https://kamey-org-lab-identity.s3.eu-north-1.amazonaws.com/oidc
+   - name: service-account-jwks-uri
+     value: https://kamey-org-lab-identity.s3.eu-north-1.amazonaws.com/oidc/openid/v1/jwks
 ---
 apiVersion: kubelet.config.k8s.io/v1beta1
 kind: KubeletConfiguration
 rotateCertificates: true
 serverTLSBootstrap: true
-apiServer:
-  extraArgs:
-   - service-account-issuer: https://kamey-org-lab-identity.s3.eu-north-1.amazonaws.com/oidc
-   - service-account-jwks-uri: /openid/v1/jwks

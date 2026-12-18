@@ -7,7 +7,7 @@ locals {
   node_ips = {
     for name, iface in data.libvirt_domain_interface_addresses.node :
     name => [
-      for i in iface.interfaces : 
+      for i in iface.interfaces :
       [
         for i in i.addrs : i.addr if i.type == "ipv4"
       ][0] if i.hwaddr == local.nodes[name].mac

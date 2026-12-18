@@ -96,21 +96,6 @@ data "aws_iam_policy_document" "eks_tofu_apply" {
   }
   statement {
     actions = [
-      "iam:CreateServiceLinkedRole",
-    ]
-    resources = [
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/eks-nodegroup.amazonaws.com/*",
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/eks.amazonaws.com/*"
-    ]
-    condition {
-      test     = "StringEquals"
-      variable = "iam:AWSServiceName"
-      values   = ["eks-nodegroup.amazonaws.com", "eks.amazonaws.com"]
-    }
-
-  }
-  statement {
-    actions = [
       "iam:PassRole"
     ]
     resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/k8s-lab/eks/*"]
@@ -264,4 +249,9 @@ data "aws_iam_policy_document" "eks_tofu_plan" {
     ]
     resources = ["${aws_s3_bucket.state.arn}/k8s-lab/aws/eks/terraform.tfstate.tflock"]
   }
+}
+
+resource "aws_iam_service_linked_role" "slr" {
+  for_each = toset(["eks-nodegroup.amazonaws.com", "eks.amazonaws.com"])
+  aws_service_name = each.value
 }

@@ -166,7 +166,8 @@ data "aws_iam_policy_document" "eks_tofu_apply" {
       "s3:GetObject",
     ]
     resources = [
-      "${aws_s3_bucket.state.arn}/k8s-lab/aws/vpc/terraform.tfstate"
+      "${aws_s3_bucket.state.arn}/k8s-lab/aws/vpc/terraform.tfstate",
+      "${aws_s3_bucket.state.arn}/k8s-lab/aws/lab-identity/terraform.tfstate"
     ]
   }
 }
@@ -238,7 +239,8 @@ data "aws_iam_policy_document" "eks_tofu_plan" {
     ]
     resources = [
       "${aws_s3_bucket.state.arn}/k8s-lab/aws/vpc/terraform.tfstate",
-      "${aws_s3_bucket.state.arn}/k8s-lab/aws/eks/terraform.tfstate"
+      "${aws_s3_bucket.state.arn}/k8s-lab/aws/eks/terraform.tfstate",
+      "${aws_s3_bucket.state.arn}/k8s-lab/aws/lab-identity/terraform.tfstate"
     ]
   }
   statement {
@@ -252,6 +254,6 @@ data "aws_iam_policy_document" "eks_tofu_plan" {
 }
 
 resource "aws_iam_service_linked_role" "slr" {
-  for_each = toset(["eks-nodegroup.amazonaws.com", "eks.amazonaws.com"])
+  for_each         = toset(["eks-nodegroup.amazonaws.com", "eks.amazonaws.com"])
   aws_service_name = each.value
 }

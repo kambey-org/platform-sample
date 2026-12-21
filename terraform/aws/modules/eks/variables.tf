@@ -1,6 +1,10 @@
 variable "private_subnet_ids" {
   type = list(string)
 }
+variable "argocd_role_arn" {
+  type    = string
+  default = null
+}
 variable "workers_desired_size" {
   default = 1
   type    = number

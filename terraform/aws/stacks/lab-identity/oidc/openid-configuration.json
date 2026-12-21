@@ -1,0 +1,13 @@
+{
+  "issuer": "https://kamey-org-lab-identity.s3.eu-north-1.amazonaws.com/oidc",
+  "jwks_uri": "https://kamey-org-lab-identity.s3.eu-north-1.amazonaws.com/oidc/openid/v1/jwks",
+  "response_types_supported": [
+    "id_token"
+  ],
+  "subject_types_supported": [
+    "public"
+  ],
+  "id_token_signing_alg_values_supported": [
+    "RS256"
+  ]
+}

@@ -142,6 +142,13 @@ resource "aws_eks_access_entry" "admin" {
   type          = "STANDARD"
 }
 
+resource "aws_eks_access_entry" "argocd" {
+  count         = var.argocd_role_arn != null ? 1 : 0
+  cluster_name  = aws_eks_cluster.main.name
+  principal_arn = var.argocd_role_arn
+  type          = "STANDARD"
+}
+
 resource "aws_eks_access_policy_association" "admin" {
   cluster_name  = aws_eks_cluster.main.name
   principal_arn = aws_eks_access_entry.admin.principal_arn
@@ -151,7 +158,16 @@ resource "aws_eks_access_policy_association" "admin" {
     type = "cluster"
   }
 }
+resource "aws_eks_access_policy_association" "argocd" {
+  count         = var.argocd_role_arn != null ? 1 : 0
+  cluster_name  = aws_eks_cluster.main.name
+  principal_arn = aws_eks_access_entry.argocd[0].principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
 
+  access_scope {
+    type = "cluster"
+  }
+}
 resource "aws_iam_role_policy" "admin_describe_cluster" {
   name = "k8s_admin_describe_cluster"
   role = aws_iam_role.admin_role.name

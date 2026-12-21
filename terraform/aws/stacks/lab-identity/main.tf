@@ -1,3 +1,6 @@
+locals {
+  issuer_host = "kamey-org-lab-identity.s3.eu-north-1.amazonaws.com/oidc"
+}
 resource "aws_s3_bucket" "lab_identity" {
   bucket = "kamey-org-lab-identity"
   lifecycle { prevent_destroy = true }
@@ -43,4 +46,56 @@ resource "aws_s3_bucket_policy" "bucket_policy" {
   bucket     = aws_s3_bucket.lab_identity.id
   policy     = data.aws_iam_policy_document.bucket_policy.json
   depends_on = [aws_s3_bucket_public_access_block.lab_identity]
+}
+
+resource "aws_s3_object" "jwks" {
+  bucket       = aws_s3_bucket.lab_identity.id
+  key          = "oidc/openid/v1/jwks"
+  source       = "${path.module}/oidc/jwks.json"
+  content_type = "application/json"
+  etag         = filemd5("${path.module}/oidc/jwks.json")
+}
+resource "aws_s3_object" "openid_configuration" {
+  bucket       = aws_s3_bucket.lab_identity.id
+  key          = "oidc/.well-known/openid-configuration"
+  source       = "${path.module}/oidc/openid-configuration.json"
+  content_type = "application/json"
+  etag         = filemd5("${path.module}/oidc/openid-configuration.json")
+}
+resource "aws_iam_openid_connect_provider" "openid" {
+  url = "https://${local.issuer_host}"
+  client_id_list = [
+    "sts.amazonaws.com",
+  ]
+}
+
+resource "aws_iam_role" "argocd" {
+  name               = "argo-cd"
+  path               = "/k8s-lab/identity/"
+  assume_role_policy = data.aws_iam_policy_document.argocd.json
+}
+
+data "aws_iam_policy_document" "argocd" {
+  statement {
+    actions = [
+      "sts:AssumeRoleWithWebIdentity",
+    ]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.openid.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.issuer_host}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.issuer_host}:sub"
+      values = [
+        "system:serviceaccount:argocd:argocd-application-controller",
+        "system:serviceaccount:argocd:argocd-server",
+      ]
+    }
+  }
 }

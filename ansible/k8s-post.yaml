@@ -95,7 +95,7 @@
         owner: "root"
         group: "root"
         mode: "0600"
-        
+
     - name: Copy sa-key from secrets manager to /etc/kubernetes/pki
       ansible.builtin.copy:
         dest: "/etc/kubernetes/pki/sa.key"

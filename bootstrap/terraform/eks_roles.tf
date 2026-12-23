@@ -1,5 +1,3 @@
-data "aws_caller_identity" "current" {}
-
 resource "aws_iam_role" "eks_tofu_apply" {
   assume_role_policy = data.aws_iam_policy_document.trust.json
   name               = "eks-tofu-apply"

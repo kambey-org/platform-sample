@@ -1,3 +1,5 @@
+data "aws_caller_identity" "current" {}
+
 resource "aws_s3_bucket" "state" {
   bucket = "kamey-org-platform-state"
   lifecycle { prevent_destroy = true }
@@ -100,6 +102,19 @@ data "aws_iam_policy_document" "state_access" {
 resource "aws_iam_role_policy" "state_access" {
   role   = aws_iam_role.pipeline.id
   policy = data.aws_iam_policy_document.state_access.json
+}
+data "aws_iam_policy_document" "secretmanager_access" {
+  statement {
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [
+                  "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab-bootstrap/k8s-lab-sa-pub-??????",
+                  "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab-bootstrap/k8s-lab-sa-key-??????"
+                ]
+  }
+}
+resource "aws_iam_role_policy" "secretmanager_access" {
+  role   = aws_iam_role.pipeline.id
+  policy = data.aws_iam_policy_document.secretmanager_access.json
 }
 
 data "aws_iam_policy_document" "trust_pr" {

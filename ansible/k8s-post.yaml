@@ -88,6 +88,33 @@
         group: root
         mode: "0600"
 
+    - name: Create kubeconfig directory
+      ansible.builtin.file:
+        path: "/etc/kubernetes/pki"
+        state: directory
+        owner: "root"
+        group: "root"
+        mode: "0600"
+
+    - name: Copy sa-key from secrets manager to /etc/kubernetes/pki
+      ansible.builtin.copy:
+        dest: "/etc/kubernetes/pki/sa.key"
+        content: |
+          {{ lookup('amazon.aws.secretsmanager_secret', 'k8s-lab-bootstrap/k8s-lab-sa-key') }}
+        owner: "root"
+        group: "root"
+        mode: "0600"
+      no_log: true
+
+    - name: Copy sa-pub from secrets manager to /etc/kubernetes/pki
+      ansible.builtin.copy:
+        dest: "/etc/kubernetes/pki/sa.pub"
+        content: |
+          {{ lookup('amazon.aws.secretsmanager_secret', 'k8s-lab-bootstrap/k8s-lab-sa-pub') }}
+        owner: "{{ ansible_facts['user_uid'] }}"
+        group: "{{ ansible_facts['user_gid'] }}"
+        mode: "0644"
+
     - name: Initialize Kubernetes master
       ansible.builtin.command:
         cmd: kubeadm init --config /etc/kubernetes/kubeadm-config.yaml

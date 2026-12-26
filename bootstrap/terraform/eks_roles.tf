@@ -168,6 +168,20 @@ data "aws_iam_policy_document" "eks_tofu_apply" {
       "${aws_s3_bucket.state.arn}/k8s-lab/aws/lab-identity/terraform.tfstate"
     ]
   }
+  statement {
+    actions = [
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:GetSecretValue",
+      "secretsmanager:GetResourcePolicy",
+      "secretsmanager:CreateSecret",
+      "secretsmanager:DeleteSecret",
+      "secretsmanager:PutSecretValue",
+      "secretsmanager:TagResource",
+    ]
+    resources = [
+      "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab/argo-cd/eks-cluster-??????"
+    ]
+  }
 }
 resource "aws_iam_role" "eks_tofu_plan" {
   assume_role_policy = data.aws_iam_policy_document.trust_pr.json
@@ -248,6 +262,16 @@ data "aws_iam_policy_document" "eks_tofu_plan" {
       "s3:PutObject"
     ]
     resources = ["${aws_s3_bucket.state.arn}/k8s-lab/aws/eks/terraform.tfstate.tflock"]
+  }
+  statement {
+    actions = [
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:GetSecretValue",
+      "secretsmanager:GetResourcePolicy",
+    ]
+    resources = [
+      "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab/argo-cd/eks-cluster-??????"
+    ]
   }
 }
 

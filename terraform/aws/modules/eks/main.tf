@@ -246,5 +246,4 @@ data "aws_iam_policy_document" "pod_identity_assume_role" {
       identifiers = ["pods.eks.amazonaws.com"]
     }
   }
-
 }

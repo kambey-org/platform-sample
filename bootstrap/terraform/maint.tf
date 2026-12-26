@@ -105,11 +105,11 @@ resource "aws_iam_role_policy" "state_access" {
 }
 data "aws_iam_policy_document" "secretmanager_access" {
   statement {
-    actions   = ["secretsmanager:GetSecretValue"]
+    actions = ["secretsmanager:GetSecretValue"]
     resources = [
-                  "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab-bootstrap/k8s-lab-sa-pub-??????",
-                  "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab-bootstrap/k8s-lab-sa-key-??????"
-                ]
+      "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab-bootstrap/k8s-lab-sa-pub-??????",
+      "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab-bootstrap/k8s-lab-sa-key-??????"
+    ]
   }
 }
 resource "aws_iam_role_policy" "secretmanager_access" {

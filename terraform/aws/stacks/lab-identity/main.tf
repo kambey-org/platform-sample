@@ -101,45 +101,51 @@ data "aws_iam_policy_document" "argocd" {
   }
 }
 
-# resource "aws_iam_role" "external_secrets_operator" {
-#   name               = "external-secret-operator"
-#   path               = "/k8s-lab/identity/"
-#   assume_role_policy = data.aws_iam_policy_document.external_secrets_operator.json
-# }
+resource "aws_iam_role" "external_secrets_operator" {
+  name               = "external-secret-operator"
+  path               = "/k8s-lab/identity/"
+  assume_role_policy = data.aws_iam_policy_document.external_secrets_operator_trust.json
+}
 
-# data "aws_iam_policy_document" "external_secrets_operator" {
-#   statement {
-#     actions = [
-#       "sts:AssumeRoleWithWebIdentity",
-#     ]
-#     principals {
-#       type        = "Federated"
-#       identifiers = [aws_iam_openid_connect_provider.openid.arn]
-#     }
-#     condition {
-#       test     = "StringEquals"
-#       variable = "${local.issuer_host}:aud"
-#       values   = ["sts.amazonaws.com"]
-#     }
-#     condition {
-#       test     = "StringEquals"
-#       variable = "${local.issuer_host}:sub"
-#       values = [
-#         "system:serviceaccount:external-secrets-operator:external-secrets",
-#       ]
-#     }
-#   }
-#   statement {
-#     actions = [
-#                 "secretsmanager:GetSecretValue",
-#                 "secretsmanager:DescribeSecret"
-#               ]
+data "aws_iam_policy_document" "external_secrets_operator_trust" {
+  statement {
+    actions = [
+      "sts:AssumeRoleWithWebIdentity",
+    ]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.openid.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.issuer_host}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.issuer_host}:sub"
+      values = [
+        "system:serviceaccount:external-secret-operator:eso-aws",
+      ]
+    }
+  }
+}
+data "aws_iam_policy_document" "external_secrets_operator" {
+  statement {
+    actions = [
+      "secretsmanager:GetSecretValue",
+      "secretsmanager:DescribeSecret"
+    ]
 
-#     resources = [
-#       "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab/*",
-#     ]
-#   }
-# }
+    resources = [
+      "arn:aws:secretsmanager:eu-north-1:${data.aws_caller_identity.current.account_id}:secret:k8s-lab/*",
+    ]
+  }
+}
+resource "aws_iam_role_policy" "external_secrets_operator" {
+  role   = aws_iam_role.external_secrets_operator.id
+  policy = data.aws_iam_policy_document.external_secrets_operator.json
+}
 resource "aws_secretsmanager_secret" "k8s_lab_sa_key" {
   name = "k8s-lab-bootstrap/k8s-lab-sa-key"
   lifecycle { prevent_destroy = true }
